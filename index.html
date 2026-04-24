@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BFHL Node Hierarchy Checker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Courier New', monospace;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 30px 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      color: #00e5ff;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #888;
+      font-size: 0.85rem;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      padding: 20px;
+      max-width: 750px;
+      margin: 0 auto 20px auto;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #aaa;
+      font-size: 0.85rem;
+    }
+
+    textarea {
+      width: 100%;
+      background: #111;
+      color: #e0e0e0;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 12px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+      min-height: 120px;
+      outline: none;
+    }
+
+    textarea:focus { border-color: #00e5ff; }
+
+    .hint {
+      color: #555;
+      font-size: 0.75rem;
+      margin-top: 6px;
+    }
+
+    button {
+      display: block;
+      margin: 0 auto;
+      background: #00e5ff;
+      color: #000;
+      border: none;
+      padding: 12px 36px;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: 'Courier New', monospace;
+    }
+
+    button:hover { background: #00bcd4; }
+    button:disabled { background: #444; color: #888; cursor: not-allowed; }
+
+    #error-box {
+      display: none;
+      background: #2a0000;
+      border: 1px solid #ff1744;
+      color: #ff6b6b;
+      padding: 12px;
+      border-radius: 6px;
+      max-width: 750px;
+      margin: 0 auto 20px auto;
+      font-size: 0.9rem;
+    }
+
+    #result-area { max-width: 750px; margin: 0 auto; }
+
+    .section-title {
+      color: #00e5ff;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #2a2a2a;
+      padding-bottom: 6px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .info-item {
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+
+    .info-item .key { color: #888; font-size: 0.72rem; margin-bottom: 2px; }
+    .info-item .val { color: #e0e0e0; font-size: 0.9rem; }
+
+    .hierarchy-block {
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .hierarchy-block .root-label {
+      font-size: 1rem;
+      font-weight: bold;
+      color: #00e5ff;
+      margin-bottom: 8px;
+    }
+
+    .cycle-badge {
+      display: inline-block;
+      background: #ff1744;
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    .depth-badge {
+      display: inline-block;
+      background: #1b5e20;
+      color: #a5d6a7;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    .tree-view {
+      background: #0a0a0a;
+      border-radius: 4px;
+      padding: 10px;
+      font-size: 0.82rem;
+      color: #ccc;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 4px;
+      padding: 3px 10px;
+      font-size: 0.82rem;
+      color: #ccc;
+    }
+
+    .tag.red { border-color: #ff1744; color: #ff6b6b; }
+    .tag.yellow { border-color: #ffa000; color: #ffca28; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .summary-box {
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .summary-box .num {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #00e5ff;
+    }
+
+    .summary-box .lbl {
+      font-size: 0.72rem;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    .spinner {
+      display: none;
+      text-align: center;
+      color: #555;
+      font-size: 0.85rem;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>BFHL Node Checker</h1>
+  <p class="subtitle">SRM Full Stack Challenge — Round 1</p>
+
+  <div class="card">
+    <label>Enter node edges (one per line or comma-separated):</label>
+    <textarea id="inputData" placeholder='A->B, A->C, B->D, X->Y, Y->Z, Z->X, hello, 1->2'></textarea>
+    <p class="hint">Example: A->B, A->C, B->D</p>
+  </div>
+
+  <div style="text-align:center; margin-bottom: 20px;">
+    <button id="submitBtn" onclick="submitData()">Submit</button>
+  </div>
+
+  <div class="spinner" id="spinner">Processing...</div>
+  <div id="error-box"></div>
+  <div id="result-area"></div>
+
+  <script>
+    const API_BASE = "https://YOUR-APP.onrender.com";
+
+    function parseInput(raw) {
+      return raw
+        .split(/[\n,]+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+    }
+
+    function renderTree(node, obj, prefix, isLast) {
+      let lines = [];
+      const connector = isLast ? "└── " : "├── ";
+      const extension = isLast ? "    " : "│   ";
+      lines.push(prefix + connector + node);
+      const keys = Object.keys(obj);
+      keys.forEach((child, i) => {
+        const childLines = renderTree(child, obj[child], prefix + extension, i === keys.length - 1);
+        lines = lines.concat(childLines);
+      });
+      return lines;
+    }
+
+    function buildTreeText(root, treeObj) {
+      if (!treeObj || Object.keys(treeObj).length === 0) return "(cycle — no tree)";
+      const children = treeObj[root] || {};
+      let lines = [root];
+      const keys = Object.keys(children);
+      keys.forEach((child, i) => {
+        const childLines = renderTree(child, children[child], "", i === keys.length - 1);
+        lines = lines.concat(childLines);
+      });
+      return lines.join("\n");
+    }
+
+    async function submitData() {
+      const raw = document.getElementById("inputData").value;
+      const entries = parseInput(raw);
+
+      if (entries.length === 0) {
+        showError("Please enter at least one entry.");
+        return;
+      }
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Loading...";
+      document.getElementById("spinner").style.display = "block";
+      document.getElementById("error-box").style.display = "none";
+      document.getElementById("result-area").innerHTML = "";
+
+      try {
+        const response = await fetch(`${API_BASE}/bfhl`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: entries }),
+        });
+
+        if (!response.ok) throw new Error(`Server returned ${response.status}`);
+        const data = await response.json();
+        renderResult(data);
+      } catch (err) {
+        showError("API call failed: " + err.message + ". Make sure your backend is running and API_BASE is set correctly.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit";
+        document.getElementById("spinner").style.display = "none";
+      }
+    }
+
+    function showError(msg) {
+      const box = document.getElementById("error-box");
+      box.textContent = "⚠ " + msg;
+      box.style.display = "block";
+    }
+
+    function renderResult(data) {
+      const area = document.getElementById("result-area");
+
+      let html = `
+        <div class="card">
+          <div class="section-title">Identity</div>
+          <div class="info-grid">
+            <div class="info-item"><div class="key">User ID</div><div class="val">${data.user_id}</div></div>
+            <div class="info-item"><div class="key">Email</div><div class="val">${data.email_id}</div></div>
+            <div class="info-item"><div class="key">Roll Number</div><div class="val">${data.college_roll_number}</div></div>
+          </div>
+        </div>
+      `;
+
+      html += `<div class="card"><div class="section-title">Hierarchies</div>`;
+      for (const h of data.hierarchies) {
+        const badge = h.has_cycle
+          ? `<span class="cycle-badge">CYCLE</span>`
+          : `<span class="depth-badge">depth: ${h.depth}</span>`;
+        const treeText = buildTreeText(h.root, h.tree);
+        html += `
+          <div class="hierarchy-block">
+            <div class="root-label">Root: ${h.root} ${badge}</div>
+            <div class="tree-view">${treeText}</div>
+          </div>
+        `;
+      }
+      html += `</div>`;
+
+      html += `<div class="card">
+        <div class="section-title">Invalid Entries</div>
+        <div class="tag-list">`;
+      if (data.invalid_entries.length === 0) {
+        html += `<span style="color:#555">None</span>`;
+      } else {
+        for (const e of data.invalid_entries) {
+          html += `<span class="tag red">${e}</span>`;
+        }
+      }
+      html += `</div></div>`;
+
+      html += `<div class="card">
+        <div class="section-title">Duplicate Edges</div>
+        <div class="tag-list">`;
+      if (data.duplicate_edges.length === 0) {
+        html += `<span style="color:#555">None</span>`;
+      } else {
+        for (const e of data.duplicate_edges) {
+          html += `<span class="tag yellow">${e}</span>`;
+        }
+      }
+      html += `</div></div>`;
+
+      html += `<div class="card">
+        <div class="section-title">Summary</div>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <div class="num">${data.summary.total_trees}</div>
+            <div class="lbl">Total Trees</div>
+          </div>
+          <div class="summary-box">
+            <div class="num">${data.summary.total_cycles}</div>
+            <div class="lbl">Total Cycles</div>
+          </div>
+          <div class="summary-box">
+            <div class="num">${data.summary.largest_tree_root || "—"}</div>
+            <div class="lbl">Largest Tree Root</div>
+          </div>
+        </div>
+      </div>`;
+
+      area.innerHTML = html;
+    }
+  </script>
+
+</body>
+</html>
